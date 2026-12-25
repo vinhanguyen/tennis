@@ -39,18 +39,7 @@ export default function App() {
     let tiebreakNext = current.tiebreak;
     const [p1, p2] = nextPoints;
     if (current.tiebreak) {
-      const endTiebreak = () => {
-        nextPoints = [0, 0];
-        tiebreakNext = false;
-        p1ServeNext = !current.p1StartTiebreak;
-      };
-      if (p1 >= 7 && p1 - p2 >= 2) {
-        nextGames[0] += 1;
-        endTiebreak();
-      } else if (p2 >= 7 && p2 - p1 >= 2) {
-        nextGames[1] += 1;
-        endTiebreak();
-      } else if ((p1 + p2) % 2 !== 0) {
+      if ((p1 + p2) % 2 !== 0) {
         p1ServeNext = !current.p1Serve;
       }
     } else {
@@ -88,11 +77,34 @@ export default function App() {
     setCurrent(point || initialState);
   }
 
-  async function handleTiebreak() {
+  async function handleStartTiebreak() {
     const nextPoint = {
       ...current,
       tiebreak: true,
       p1StartTiebreak: current.p1Serve,
+    };
+
+    await addPoint(nextPoint);
+
+    setCurrent(nextPoint);
+  }
+  
+  async function handleStopTiebreak() {
+    let nextGames = [...current.games];
+    const [p1, p2] = current.points;
+
+    if (p1 > p2) {
+      nextGames[0] += 1;
+    } else { // if (p2 > p1)
+      nextGames[1] += 1;
+    }
+
+    const nextPoint = {
+      ...current,
+      points: [0, 0],
+      games: nextGames,
+      p1Serve: !current.p1StartTiebreak,
+      tiebreak: false,
     };
 
     await addPoint(nextPoint);
@@ -160,7 +172,8 @@ export default function App() {
         point={current}
         onPoint={handlePoint}
         onUndo={handleUndo}
-        onTiebreak={handleTiebreak}
+        onStartTiebreak={handleStartTiebreak}
+        onStopTiebreak={handleStopTiebreak}
         onToggleServe={handleToggleServe}
         onToggleNoAd={handleToggleNoAd}
         onNewSet={handleNewSet}
